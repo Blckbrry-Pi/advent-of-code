@@ -227,6 +227,10 @@ macro_rules! pos3 {
                 };
                 x_diff + y_diff + z_diff
             }
+
+            pub fn mag_sq(&self) -> $inner_type {
+                self.x * self.x + self.y * self.y + self.z * self.z
+            }
         }
     };
 }

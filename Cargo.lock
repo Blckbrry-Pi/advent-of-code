@@ -802,6 +802,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "day05-2025"
+version = "0.1.0"
+dependencies = [
+ "aoc_tools",
+]
+
+[[package]]
 name = "day06-2018"
 version = "0.1.0"
 dependencies = [
@@ -821,6 +828,13 @@ dependencies = [
 
 [[package]]
 name = "day06-2024"
+version = "0.1.0"
+dependencies = [
+ "aoc_tools",
+]
+
+[[package]]
+name = "day06-2025"
 version = "0.1.0"
 dependencies = [
  "aoc_tools",
@@ -849,6 +863,13 @@ dependencies = [
 
 [[package]]
 name = "day07-2024"
+version = "0.1.0"
+dependencies = [
+ "aoc_tools",
+]
+
+[[package]]
+name = "day07-2025"
 version = "0.1.0"
 dependencies = [
  "aoc_tools",
@@ -884,6 +905,13 @@ dependencies = [
 
 [[package]]
 name = "day08-2024"
+version = "0.1.0"
+dependencies = [
+ "aoc_tools",
+]
+
+[[package]]
+name = "day08-2025"
 version = "0.1.0"
 dependencies = [
  "aoc_tools",
