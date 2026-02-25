@@ -1,4 +1,5 @@
 pub mod graph;
+pub mod math;
 
 #[macro_export]
 macro_rules! aoc_sol {

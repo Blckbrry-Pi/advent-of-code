@@ -43,6 +43,7 @@ name = "aoc_tools"
 version = "0.1.0"
 dependencies = [
  "ferroc",
+ "num-traits",
  "reqwest",
  "xxhash-rust",
 ]
@@ -988,6 +989,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "day10-2025"
+version = "0.1.0"
+dependencies = [
+ "aoc_tools",
+]
+
+[[package]]
 name = "day11-2018"
 version = "0.1.0"
 dependencies = [
@@ -1018,6 +1026,13 @@ dependencies = [
 
 [[package]]
 name = "day11-2024"
+version = "0.1.0"
+dependencies = [
+ "aoc_tools",
+]
+
+[[package]]
+name = "day11-2025"
 version = "0.1.0"
 dependencies = [
  "aoc_tools",

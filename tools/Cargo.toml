@@ -10,6 +10,7 @@ arena = ["ferroc"]
 [dependencies]
 ferroc = { version = "^1.0.0-pre.3", git = "https://github.com/js2xxx/ferroc.git", optional = true }
 reqwest = { version = "0.12.15", features = ["blocking"] }
+num-traits = "0.2"
 
 [dependencies.xxhash-rust]
 version = "0.8.5"

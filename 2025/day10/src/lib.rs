@@ -1,0 +1,385 @@
+use aoc_tools::math::Rational;
+
+aoc_tools::aoc_sol!(day10 2025: part1, part2);
+
+#[derive(Clone, PartialEq, Eq)]
+struct AugmentedMatrix {
+    rows: Vec<Vec<Rational<i64>>>,
+}
+impl Debug for AugmentedMatrix {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut max_width = 1;
+        for row in &self.rows {
+            for cell in row {
+                max_width = max_width.max(format!("{cell:?}").len());
+                // let n_digits = (cell.n().abs() as f64).log10().floor().max(0.0) as usize + 1;
+                // let n_digits = if cell.n() < &0 { n_digits + 1 } else { n_digits };
+                // let d_digits = (cell.d().abs() as f64).log10().floor().max(0.0) as usize + 1;
+                // let d_digits = if cell.d() < &0 { d_digits + 1 } else { d_digits };
+                // max_width = max_width.max(n_digits + 1 + d_digits);
+            }
+        }
+        for i in 0..self.rows.len() {
+            if i != 0 { writeln!(f)?; }
+            if i == 0 {
+                write!(f, "⎡ ")
+            } else if i == self.rows.len() - 1 {
+                write!(f, "⎣ ")
+            } else {
+                write!(f, "⎢ ")
+            }?;
+            for (x, cell) in self.rows[i].iter().enumerate() {
+                if x == self.rows[i].len() - 1 {
+                    write!(f, ": ")?;
+                }
+                write!(f, "{cell:max_width$?} ")?;
+            }
+            if i == 0 {
+                write!(f, "⎤")
+            } else if i == self.rows.len() - 1 {
+                write!(f, "⎦")
+            } else {
+                write!(f, "⎥")
+            }?;
+        }
+        Ok(())
+    }
+}
+impl AugmentedMatrix {
+    pub fn for_machine(m: &Machine) -> Self {
+        let mut output = Self {
+            rows: vec![vec![Rational::ZERO; m.buttons.len() + 1]; m.joltages.len()],
+        };
+        for (x, button) in m.buttons.iter().enumerate() {
+            for y in 0..m.joltages.len() as u8 {
+                if button.has(y) {
+                    output.rows[y as usize][x] = Rational::ONE;
+                }
+            }
+        }
+        for (y, value) in m.joltages.iter().enumerate() {
+            *output.rows[y].last_mut().unwrap() = Rational::whole(*value as i64);
+        }
+        output
+    }
+    /// From https://en.wikipedia.org/wiki/Gaussian_elimination#Pseudocode
+    pub fn to_row_echelon_form(&mut self) {
+        let mut pivot_row = 0;
+        let mut pivot_col = 0;
+        while pivot_row < self.rows.len() && pivot_col < self.rows[0].len() - 1 {
+            let mut chosen_row = pivot_row;
+            for test_row in pivot_row..self.rows.len() {
+                let curr_val = self.rows[chosen_row][pivot_col].abs();
+                let new_val = self.rows[test_row][pivot_col].abs();
+                if new_val > curr_val {
+                    chosen_row = test_row;
+                }
+            }
+            if self.rows[chosen_row][pivot_col] == Rational::ZERO {
+                pivot_col += 1;
+                continue;
+            }
+
+            self.rows.swap(pivot_row, chosen_row);
+            for row_i in pivot_row + 1..self.rows.len() {
+                let f = self.rows[row_i][pivot_col] / self.rows[pivot_row][pivot_col];
+                self.rows[row_i][pivot_col] = Rational::ZERO;
+                for col_j in pivot_col + 1..self.rows[0].len() {
+                    let new_val = self.rows[row_i][col_j] - self.rows[pivot_row][col_j] * f;
+                    self.rows[row_i][col_j] = new_val;
+                }
+            }
+            pivot_row += 1;
+            pivot_col += 1;
+        }
+    }
+    pub fn to_reduced_row_echelon_form(&mut self) {
+        for row_i in (0..self.rows.len()).rev() {
+            if self.rows[row_i].iter().all(|v| v == &Rational::ZERO) { continue }
+
+            // Find the leading entry column and value
+            let mut pivot_col = 0;
+            let mut pivot_val = Rational::ZERO;
+            for col_j in 0..self.rows[row_i].len() - 1 {
+                if self.rows[row_i][col_j] != Rational::ZERO {
+                    pivot_col = col_j;
+                    pivot_val = self.rows[row_i][col_j];
+                    break;
+                }
+            }
+
+            // Divide the pivot row by the 
+            for cell in &mut self.rows[row_i][pivot_col..] {
+                *cell = *cell / pivot_val;
+            }
+
+            for prev_row in 0..row_i {
+                let prev_row_coeff = self.rows[prev_row][pivot_col];
+                for col_j in 0..self.rows[0].len() {
+                    let new_val = self.rows[prev_row][col_j] - self.rows[row_i][col_j] * prev_row_coeff;
+                    self.rows[prev_row][col_j] = new_val;
+                }
+            }
+        }
+    }
+    pub fn drop_empty(&mut self) {
+        for row_i in 0..self.rows.len() {
+            if self.rows[row_i].iter().all(|v| v == &Rational::ZERO) {
+                self.rows.drain(row_i..);
+                return;
+            }
+        }
+    }
+    pub fn shuffle_free_cols(&mut self) {
+        let mut free_cols = vec![];
+        if self.rows[0][0] == Rational::ZERO {
+            free_cols.push(0);
+        }
+        for col_j in 1..self.rows[0].len()-1 {
+            let mut lowest = 0;
+            for row_i in 0..self.rows.len() {
+                if self.rows[row_i][col_j] != Rational::ZERO {
+                    lowest = row_i;
+                }
+            }
+            if self.rows[lowest][0..col_j].iter().any(|&v| v != Rational::ZERO) {
+                free_cols.push(col_j);
+            }
+        }
+        free_cols.reverse();
+        for free_col in free_cols {
+            for row in &mut self.rows {
+                let constant = row.pop().unwrap();
+                let removed = row.remove(free_col);
+                row.push(removed);
+                row.push(constant);
+            }
+        }
+    }
+    pub fn check(&self, chosen: &mut Vec<i64>) -> Result<Option<i64>, ()> {
+        let free_var_count = (self.rows[0].len() - 1) - self.rows.len();
+
+        let mut total = chosen.iter().copied().sum::<i64>();
+        let mut is_done = true;
+        for row in 0..self.rows.len() {
+            'outer: {
+                let mut target = *self.rows[row].last().unwrap();
+                for free_idx in 0..free_var_count {
+                    let free_coeff = self.rows[row][self.rows.len() + free_idx];
+                    if free_coeff == Rational::from(0) { continue }
+    
+                    let Some(&free_val) = chosen.get(free_idx) else {
+                        is_done = false;
+                        break 'outer;
+                    };
+                    target = target - free_coeff * Rational::from(free_val);
+                }
+                if target < Rational::from(0) {
+                    return Err(());
+                }
+                if target.d() != &1 {
+                    return Err(());
+                }
+                total += *target.n();
+            }
+        }
+
+        Ok(is_done.then_some(total))
+    }
+    pub fn solve_free_sum(&self, chosen: &mut Vec<i64>, total: i64) -> Option<i64> {
+        let free_var_count = (self.rows[0].len() - 1) - self.rows.len();
+        let chosen_sum = chosen.iter().copied().sum::<i64>();
+        assert!(free_var_count < 4);
+        if free_var_count > chosen.len() {
+            let remaining = total - chosen_sum;
+            if free_var_count == 1 {
+                chosen.push(remaining);
+                let output = self.solve_free_sum(chosen, total);
+                chosen.pop();
+                return output;
+            } else {
+                if self.check(chosen).is_err() { return None; }
+                let mut best_seen = None;
+                for new_choice in 0..remaining {
+                    chosen.push(new_choice);
+                    if let Some(val) = self.solve_free_sum(chosen, total) {
+                        if let Some(prev_val) = best_seen {
+                            if val < prev_val {
+                                best_seen = Some(val);
+                            }
+                        } else {
+                            best_seen = Some(val);
+                        }
+                    }
+                    chosen.pop();
+                }
+                return best_seen;
+            }
+        }
+        self.check(chosen).ok().flatten()
+    }
+    pub fn solve(&self, max: i64) -> Option<i64> {
+        let free_vars = (self.rows[0].len() - 1) - self.rows.len();
+        let stale_threshold = free_vars as i64 * self.rows.len() as i64;
+
+        let mut best_seen = None;
+        let mut last_updated = 0;
+        let mut chosen = vec![];
+        for i in 0..max {
+            let new_val = self.solve_free_sum(&mut chosen, i);
+            match (new_val, best_seen) {
+                // Update cases
+                (Some(new_val), Some(curr_val)) if new_val < curr_val => {
+                    best_seen = Some(new_val);
+                    last_updated = i;
+                },
+                (Some(new_val), None) => {
+                    best_seen = Some(new_val);
+                    last_updated = i;
+                },
+
+                // Done cases
+                (Some(_), Some(_)) if i - last_updated > stale_threshold && free_vars > 1 => break,
+                (None, Some(_)) if i - last_updated > stale_threshold && free_vars > 1 => break,
+
+                // Do nothing cases
+                _ => (),
+            }
+        }
+        best_seen
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct ToggleSet(u16);
+impl ToggleSet {
+    const MAX: u8 = u16::BITS as u8 - 1;
+    pub fn from_iter(iter: impl IntoIterator<Item = u8>) -> Self {
+        iter.into_iter().fold(
+            Self(0),
+            |curr, new| {
+                debug_assert!(new <= Self::MAX);
+                ToggleSet(curr.0 | (1 << new))
+            },
+        )
+    }
+    pub fn flip(self, other: &Self) -> Self {
+        Self(self.0 ^ other.0)
+    }
+    pub fn has(&self, bit: u8) -> bool {
+        (self.0 >> bit) & 0b1 == 0b1
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct Machine {
+    target: (ToggleSet, u8),
+    buttons: Vec<ToggleSet>,
+    joltages: Vec<i16>,
+}
+impl Debug for Machine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "[")?;
+        for i in 0..self.target.1 {
+            if self.target.0.has(i) {
+                write!(f, "#")?;
+            } else {
+                write!(f, ".")?;
+            }
+        }
+        write!(f, "]")?;
+        for button in &self.buttons {
+            write!(f, " (")?;
+            let mut is_first = true;
+            for i in 0..ToggleSet::MAX {
+                if !button.has(i) { continue }
+                if !is_first {
+                    write!(f, ",")?;
+                }
+                is_first = false;
+                write!(f, "{i}")?;
+            }
+            write!(f, ")")?;
+        }
+        write!(f, " {{")?;
+        for i in 0..self.joltages.len() {
+            if i != 0 { write!(f, ",")?; }
+            write!(f, "{}", self.joltages[i])?;
+        }
+        write!(f, "}}")
+    }
+}
+
+pub fn part1(input: &str) -> u32 {
+    let machines = parse_input(input);
+    let mut total = 0;
+    for machine in machines {
+        let max = 2_u32.pow(machine.buttons.len() as u32);
+        let mut best = max - 1;
+        for i in 0..max {
+            if i.count_ones() >= best.count_ones() { continue }
+            let mut curr = ToggleSet(0);
+            for b in 0..machine.buttons.len() {
+                if (i >> b) & 0b1 == 0b0 { continue }
+                curr = curr.flip(&machine.buttons[b]);
+            }
+            if curr == machine.target.0 {
+                best = i;
+            }
+        }
+        total += best.count_ones();
+    }
+    total
+}
+
+pub fn part2(input: &str) -> i64 {
+    let machines = parse_input(input);
+    let mut total = 0;
+    for machine in machines {
+        let mut matrix = AugmentedMatrix::for_machine(&machine);
+        matrix.to_row_echelon_form();
+        matrix.to_reduced_row_echelon_form();
+        matrix.drop_empty();
+        matrix.shuffle_free_cols();
+
+        let max: i16 = machine.joltages.iter().copied().sum();
+        let solution = matrix.solve(max as i64);
+        total += solution.unwrap();
+    }
+    total
+}
+
+fn parse_input(input: &str) -> Vec<Machine> {
+    input.lines()
+        .map(|l| l.trim())
+        .filter(|l| !l.is_empty())
+        .map(|l| {
+            let (target, rest) = l.split_once("] ").unwrap();
+            let (buttons, joltages) = rest.split_once(" {").unwrap();
+            let target = target.strip_prefix('[').unwrap();
+            let joltages = joltages.strip_suffix('}').unwrap();
+
+            let target_set = ToggleSet::from_iter(
+                target.chars()
+                    .enumerate()
+                    .filter_map(|(i, c)| (c == '#').then_some(i as u8))
+            );
+            let target = (target_set, target.len() as u8);
+
+            let buttons: Vec<_> = buttons.split(' ')
+                .map(|l| l.strip_prefix('(').unwrap().strip_suffix(')').unwrap())
+                .map(|b| ToggleSet::from_iter(
+                    b.split(',').map(|v| v.parse().unwrap()),
+                ))
+                .collect();
+
+            let joltages = joltages.split(',').map(|j| j.parse().unwrap()).collect();
+
+            Machine {
+                target,
+                buttons,
+                joltages,
+            }
+        })
+        .collect()
+}
