@@ -2,6 +2,19 @@ use criterion::criterion_main;
 
 aoc_tools::arena!(arena);
 
+aoc_tools::day_bench!(day01 2025: day01_2025);
+aoc_tools::day_bench!(day02 2025: day02_2025);
+aoc_tools::day_bench!(day03 2025: day03_2025);
+aoc_tools::day_bench!(day04 2025: day04_2025);
+aoc_tools::day_bench!(day05 2025: day05_2025);
+aoc_tools::day_bench!(day06 2025: day06_2025);
+aoc_tools::day_bench!(day07 2025: day07_2025);
+aoc_tools::day_bench!(day08 2025: day08_2025);
+aoc_tools::day_bench!(day09 2025: day09_2025);
+aoc_tools::day_bench!(day10 2025: day10_2025);
+aoc_tools::day_bench!(day11 2025: day11_2025);
+aoc_tools::day_bench!(day12 2025: day12_2025);
+
 aoc_tools::day_bench!(day01 2024: day01_2024);
 aoc_tools::day_bench!(day02 2024: day02_2024);
 aoc_tools::day_bench!(day03 2024: day03_2024);
@@ -139,6 +152,20 @@ aoc_tools::day_bench!(day24 2018: day24_2018);
 aoc_tools::day_bench!(day25 2018: day25_2018);
 
 criterion_main!(
+    // 2025
+    day01_2025::day01_2025,
+    day02_2025::day02_2025,
+    day03_2025::day03_2025,
+    day04_2025::day04_2025,
+    day05_2025::day05_2025,
+    day06_2025::day06_2025,
+    day07_2025::day07_2025,
+    day08_2025::day08_2025,
+    day09_2025::day09_2025,
+    day10_2025::day10_2025,
+    day11_2025::day11_2025,
+    day12_2025::day12_2025,
+
     // 2024
     day01_2024::day01_2024,
     day02_2024::day02_2024,
