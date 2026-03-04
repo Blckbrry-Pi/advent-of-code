@@ -1,6 +1,7 @@
 use std::{iter::{Product, Sum}, ops::{Add, Div, Mul, Neg, Rem, Sub}};
 
-use num_traits::{ConstOne, ConstZero, Num, One, Zero};
+pub use num_traits::{ Num, One, Zero };
+use num_traits::{ ConstOne, ConstZero };
 
 pub fn gcd<T: Num + Clone>(a: T, b: T) -> T {
     if b.is_zero() {
@@ -20,7 +21,10 @@ impl<T: Num + Clone + PartialOrd> Rational<T> {
     pub fn whole(num: T) -> Self {
         Self { n: num, d: T::one() }.reduced()
     }
+    #[inline(always)]
     fn reduced(self) -> Self {
+        if self.d.is_one() { return self; }
+
         let is_neg = (self.n < T::zero()) ^ (self.d < T::zero());
         let n_mul = if is_neg { T::zero() - T::one() } else { T::one() };
 
@@ -36,6 +40,8 @@ impl<T: Num + Clone + PartialOrd> Rational<T> {
     pub fn n(&self) -> &T { &self.n }
     pub fn d(&self) -> &T { &self.d }
 
+    pub fn is_neg(&self) -> bool { self.n < T::zero() }
+    pub fn is_whole(&self) -> bool { self.d == T::one() }
 }
 impl<T: Num + Clone + PartialOrd + ConstZero + ConstOne> Rational<T> {
     pub const ZERO: Self = Self { n: T::ZERO, d: T::ONE };
@@ -71,6 +77,9 @@ impl<T: Num + Clone + PartialOrd> Add for Rational<T> {
     fn add(self, rhs: Self) -> Self::Output {
         let Self { n: n_l, d: d_l } = self;
         let Self { n: n_r, d: d_r } = rhs;
+        if d_l.is_one() && d_r.is_one() {
+            return Self { n: n_l + n_r, d: d_l };
+        }
         let mul_n_l = n_l * d_r.clone();
         let mul_n_r = n_r * d_l.clone();
         let mul_d = d_l * d_r;
@@ -85,6 +94,9 @@ impl<T: Num + Clone + PartialOrd> Sub for Rational<T> {
     fn sub(self, rhs: Self) -> Self::Output {
         let Self { n: n_l, d: d_l } = self;
         let Self { n: n_r, d: d_r } = rhs;
+        if d_l.is_one() && d_r.is_one() {
+            return Self { n: n_l - n_r, d: d_l };
+        }
         let mul_n_l = n_l * d_r.clone();
         let mul_n_r = n_r * d_l.clone();
         let mul_d = d_l * d_r;
@@ -99,6 +111,9 @@ impl<T: Num + Clone + PartialOrd> Mul for Rational<T> {
     fn mul(self, rhs: Self) -> Self::Output {
         let Self { n: n_l, d: d_l } = self;
         let Self { n: n_r, d: d_r } = rhs;
+        if d_l.is_one() && d_r.is_one() {
+            return Self { n: n_l * n_r, d: d_l };
+        }
         Self {
             n: n_l * n_r,
             d: d_l * d_r,

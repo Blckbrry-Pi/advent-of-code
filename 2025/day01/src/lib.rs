@@ -51,7 +51,6 @@ pub fn part2(input: &str) -> i16 {
         }
 
         curr_pos = new_curr_pos;
-        println!("{zeros}, {curr_pos}");
     }
     zeros
 }
