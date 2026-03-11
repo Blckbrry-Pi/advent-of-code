@@ -2,9 +2,11 @@ use aoc_tools::math::{Rational, Zero};
 
 aoc_tools::aoc_sol!(day10 2025: part1, part2);
 
+type Scalar = i64;
+
 #[derive(Clone, PartialEq, Eq)]
 struct AugmentedMatrix {
-    rows: Vec<Vec<Rational<i64>>>,
+    rows: Vec<Vec<Rational<Scalar>>>,
 }
 impl Debug for AugmentedMatrix {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -53,7 +55,7 @@ impl AugmentedMatrix {
             }
         }
         for (y, value) in m.joltages.iter().enumerate() {
-            *output.rows[y].last_mut().unwrap() = Rational::whole(*value as i64);
+            *output.rows[y].last_mut().unwrap() = Rational::whole(*value as Scalar);
         }
         output
     }
@@ -119,7 +121,7 @@ impl AugmentedMatrix {
     }
     pub fn drop_empty(&mut self) {
         for row_i in 0..self.rows.len() {
-            if self.rows[row_i].iter().all(|v| v == &Rational::ZERO) {
+            if self.rows[row_i].iter().all(|v| v.is_zero()) {
                 self.rows.drain(row_i..);
                 return;
             }
@@ -127,7 +129,7 @@ impl AugmentedMatrix {
     }
     pub fn shuffle_free_cols(&mut self) {
         let mut free_cols = vec![];
-        if self.rows[0][0] == Rational::ZERO {
+        if self.rows[0][0].is_zero() {
             free_cols.push(0);
         }
         for col_j in 1..self.rows[0].len()-1 {
@@ -150,11 +152,28 @@ impl AugmentedMatrix {
                 row.push(constant);
             }
         }
+
+        // Perform insertion sort on the free variable columns (max 3) so that
+        // those with the highest number of zeros are first. 
+        //
+        // This optimization was intended kind of as a crapshoot, but it
+        // actually shaved off 29% of the execution time.
+        for i in self.rows.len()+1..self.rows[0].len()-1 {
+            let curr: usize = self.rows.iter().filter(|r| r[i].is_zero()).count();
+            for j in (self.rows.len()..i).rev() {
+                let cmp: usize = self.rows.iter().filter(|r| r[j].is_zero()).count();
+                if curr < cmp {
+                    for row in self.rows.iter_mut() {
+                        row.swap(j, j+1);
+                    }
+                }
+            }
+        }
     }
-    pub fn check(&self, chosen: &mut Vec<i64>, remaining: i64) -> Result<Option<i64>, ()> {
+    pub fn check(&self, chosen: &mut Vec<Scalar>, remaining: Scalar) -> Result<Option<Scalar>, ()> {
         let free_var_count = (self.rows[0].len() - 1) - self.rows.len();
 
-        let mut total = chosen.iter().copied().sum::<i64>();
+        let mut total = chosen.iter().copied().sum::<Scalar>();
         let mut is_done = true;
         for row in &self.rows {
             'outer: {
@@ -172,8 +191,10 @@ impl AugmentedMatrix {
                             // impactful, giving about a 30% speedup as compared
                             // to not having it.
                             if !rem_sum.is_whole() && free_coeff.is_whole() { return Err(()); }
-                            if rem_sum.is_neg() && !free_coeff.is_neg() { return Err(()); }
-                            if rem_sum.is_neg() && (rem_sum - free_coeff * Rational::from(remaining)).is_neg() { return Err(()); }
+                            if rem_sum.is_neg() {
+                                if !free_coeff.is_neg() { return Err(()); }
+                                if (rem_sum - free_coeff * Rational::from(remaining)).is_neg() { return Err(()); }
+                            }
                         }
                         is_done = false;
                         break 'outer;
@@ -186,18 +207,18 @@ impl AugmentedMatrix {
                     return Err(());
                 }
                 if is_done {
-                    total += *rem_sum.n();
+                    total += rem_sum.n();
                 }
             }
         }
 
         Ok(is_done.then_some(total))
     }
-    pub fn solve_free_sum(&self, chosen: &mut Vec<i64>, total: i64) -> Option<i64> {
+    pub fn solve_free_sum(&self, chosen: &mut Vec<Scalar>, total: Scalar) -> Option<Scalar> {
         let free_var_count = (self.rows[0].len() - 1) - self.rows.len();
         assert!(free_var_count < 4);
-        if free_var_count > chosen.len() {
-            let chosen_sum = chosen.iter().copied().sum::<i64>();
+        if chosen.len() < free_var_count {
+            let chosen_sum = chosen.iter().copied().sum::<Scalar>();
             let remaining = total - chosen_sum;
             if free_var_count == 1 {
                 chosen.push(remaining);
@@ -206,28 +227,41 @@ impl AugmentedMatrix {
                 return output;
             } else {
                 if self.check(chosen, remaining).is_err() { return None; }
+
+                let stale_threshold = (free_var_count - chosen.len()) as Scalar * self.rows.len() as Scalar;
                 let mut best_seen = None;
+                let mut last_updated = 0;
                 for new_choice in 0..remaining {
                     chosen.push(new_choice);
-                    if let Some(val) = self.solve_free_sum(chosen, total) {
-                        if let Some(prev_val) = best_seen {
-                            if val < prev_val {
-                                best_seen = Some(val);
-                            }
-                        } else {
-                            best_seen = Some(val);
-                        }
-                    }
+                    let new_val = self.solve_free_sum(chosen, total);
                     chosen.pop();
+                    match (new_val, best_seen) {
+                        // Update cases
+                        (Some(new_val), Some(curr_val)) if new_val < curr_val => {
+                            best_seen = Some(new_val);
+                            last_updated = new_choice;
+                        },
+                        (Some(new_val), None) => {
+                            best_seen = Some(new_val);
+                            last_updated = new_choice;
+                        },
+
+                        // Done cases
+                        (Some(_), Some(_)) if new_choice - last_updated > stale_threshold => break,
+                        (None, Some(_)) if new_choice - last_updated > stale_threshold => break,
+
+                        // Do nothing cases
+                        _ => (),
+                    }
                 }
                 return best_seen;
             }
         }
         self.check(chosen, 0).ok().flatten()
     }
-    pub fn solve(&self, max: i64) -> Option<i64> {
+    pub fn solve(&self, max: Scalar) -> Option<Scalar> {
         let free_vars = (self.rows[0].len() - 1) - self.rows.len();
-        let stale_threshold = free_vars as i64 * self.rows.len() as i64;
+        let stale_threshold = free_vars as Scalar * self.rows.len() as Scalar;
 
         if free_vars == 0 { return self.solve_free_sum(&mut vec![], 0); }
 
@@ -341,7 +375,7 @@ pub fn part1(input: &str) -> u32 {
     total
 }
 
-pub fn part2(input: &str) -> i64 {
+pub fn part2(input: &str) -> Scalar {
     let machines = parse_input(input);
     let mut total = 0;
     for machine in machines {
@@ -352,7 +386,7 @@ pub fn part2(input: &str) -> i64 {
         matrix.shuffle_free_cols();
 
         let max: i16 = machine.joltages.iter().copied().sum();
-        let solution = matrix.solve(max as i64);
+        let solution = matrix.solve(max as Scalar);
         total += solution.unwrap();
     }
     total

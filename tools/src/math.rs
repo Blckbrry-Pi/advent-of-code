@@ -179,10 +179,28 @@ impl<T: Num + Clone + PartialOrd + std::fmt::Debug> std::fmt::Debug for Rational
         if self.d == T::one() {
             return self.n.fmt(f);
         }
-        if f.alternate() {
-            write!(f, "{:#?} / {:#?}", self.n, self.d)
+
+        if let Some(width) = f.width() {
+            use std::fmt::Write;
+            let mut d_fmt = String::new();
+            if f.alternate() {
+                write!(&mut d_fmt, "{:#?}", self.d)?;
+            } else {
+                write!(&mut d_fmt, "{:?}", self.d)?;
+            }
+            if f.alternate() {
+                let remaining = width - d_fmt.chars().count() - 3;
+                write!(f, "{:#remaining$?} / {d_fmt}", self.n)
+            } else {
+                let remaining = width - d_fmt.chars().count() - 1;
+                write!(f, "{:remaining$?}/{d_fmt}", self.n)
+            }
         } else {
-            write!(f, "{:?}/{:?}", self.n, self.d)
+            if f.alternate() {
+                write!(f, "{:#?} / {:#?}", self.n, self.d)
+            } else {
+                write!(f, "{:?}/{:?}", self.n, self.d)
+            }
         }
     }
 }
