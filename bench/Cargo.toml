@@ -7,6 +7,8 @@ edition = "2021"
 arena = ["aoc_tools/arena"]
 
 [dependencies]
+day01-2026 = { version = "0.1.0", path = "../2026/day01" }
+
 day01-2025 = { version = "0.1.0", path = "../2025/day01" }
 day02-2025 = { version = "0.1.0", path = "../2025/day02" }
 day03-2025 = { version = "0.1.0", path = "../2025/day03" }
@@ -162,6 +164,11 @@ aoc_tools = { version = "0.1.0", path = "../tools" }
 [[bench]]
 name = "separate"
 path = "src/separate_bench.rs"
+harness = false
+
+[[bench]]
+name = "2026"
+path = "src/bench2026.rs"
 harness = false
 
 [[bench]]

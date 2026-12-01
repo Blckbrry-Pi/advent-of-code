@@ -281,6 +281,7 @@ dependencies = [
  "day01-2022",
  "day01-2024",
  "day01-2025",
+ "day01-2026",
  "day02-2018",
  "day02-2019",
  "day02-2020",
@@ -675,6 +676,13 @@ dependencies = [
 
 [[package]]
 name = "day01-2025"
+version = "0.1.0"
+dependencies = [
+ "aoc_tools",
+]
+
+[[package]]
+name = "day01-2026"
 version = "0.1.0"
 dependencies = [
  "aoc_tools",

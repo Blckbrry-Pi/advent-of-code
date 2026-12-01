@@ -2,6 +2,8 @@ use criterion::criterion_main;
 
 aoc_tools::arena!(arena);
 
+aoc_tools::day_bench!(day01 2026: day01_2026);
+
 aoc_tools::day_bench!(day01 2025: day01_2025);
 aoc_tools::day_bench!(day02 2025: day02_2025);
 aoc_tools::day_bench!(day03 2025: day03_2025);
@@ -152,6 +154,20 @@ aoc_tools::day_bench!(day24 2018: day24_2018);
 aoc_tools::day_bench!(day25 2018: day25_2018);
 
 criterion_main!(
+    // 2025
+    day01_2026::day01_2026,
+    // day02_2026::day02_2026,
+    // day03_2026::day03_2026,
+    // day04_2026::day04_2026,
+    // day05_2026::day05_2026,
+    // day06_2026::day06_2026,
+    // day07_2026::day07_2026,
+    // day08_2026::day08_2026,
+    // day09_2026::day09_2026,
+    // day10_2026::day10_2026,
+    // day11_2026::day11_2026,
+    // day12_2026::day12_2026,
+
     // 2025
     day01_2025::day01_2025,
     day02_2025::day02_2025,
