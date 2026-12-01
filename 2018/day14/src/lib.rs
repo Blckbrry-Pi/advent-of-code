@@ -4,16 +4,17 @@ aoc_tools::aoc_sol!(day14 2018: part1, part2);
 
 struct State(Vec<u8>, [usize; 2], [u8; 2]);
 impl State {
-    pub fn extend_list(&mut self, target_last: u8) -> bool {
+    pub fn extend_list(&mut self, target_last: u8, target_2nd_last: u8) -> bool {
         let mut sum = self.2[0] + self.2[1];
-        let must_check = if sum >= 10 {
+        if sum >= 10 {
             self.0.push(1);
             sum -= 10;
-            target_last == 1
-        } else { false };
-
-        self.0.push(sum);
-        must_check || target_last == sum
+            self.0.push(sum);
+            target_last == 1 && target_2nd_last == sum || target_last == sum
+        } else {
+            self.0.push(sum);
+            target_last == sum
+        }
     }
 
     pub fn choose_next_recipes(&mut self) {
@@ -68,7 +69,7 @@ pub fn part1(input: &str) -> String {
     let (recipes, _) = parse_input(input);
     let mut state = State(vec![3, 7], [0, 1], [3, 7]);
     loop {
-        state.extend_list(0);
+        state.extend_list(0, 0);
         if state.0.len() >= recipes + 10 { break }
         state.choose_next_recipes();
     }
@@ -78,10 +79,11 @@ pub fn part1(input: &str) -> String {
 
 pub fn part2(input: &str) -> usize {
     let (_, target) = parse_input(input);
-    let target_last = *target.last().unwrap();
+    let target_last = target[target.len()-1];
+    let target_2nd_last = target[target.len()-2];
     let mut state = State(vec![3, 7], [0, 1], [3, 7]);
     loop {
-        if state.extend_list(target_last) {
+        if state.extend_list(target_last, target_2nd_last) {
             if let Some(idx) = state.index_of_last_2(&target) {
                 return idx;
             }
